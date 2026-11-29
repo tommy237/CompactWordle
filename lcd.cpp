@@ -22,9 +22,11 @@ unsigned int last_delay = 0;
 // |————————————————————————————————————————————| //
 // |————| MODIFIED U8g2 |———————————————————————| //
 
-void Animate_Intro() {
+void Animate_Intro() 
+{
+  const uint8_t duration = 5;
+  const uint8_t bitmap_height = 28;
   if (GetPageNum() == Page::TITLE) {
-    const uint8_t bitmap_height = 28;
     for (uint8_t i = 0; i < bitmap_height; i++) {
       screen.drawXBMP(
         15,
@@ -55,7 +57,8 @@ bool Flashing(double i) { return (millis() % (long)(i * 1E3)) < (i * 0.5E3); }
 void StraightLine(const uint8_t h, const uint8_t padding) { screen.drawLine(padding, h, (disp_width - (padding + 1)), h); }
 u8g2_uint_t MidPt(u8g2_uint_t pos1, u8g2_uint_t pos2) { return (pos1 - pos2) / 2; }
 
-void ShowLogo(const uint8_t* xbmp, uint8_t w, uint8_t h) { 
+void ShowLogo(const uint8_t* xbmp, uint8_t w, uint8_t h)
+{ 
   SetColorMode(LCDColor::WHITE);
   StraightLine(2, 2);
   StraightLine(4, 4);
@@ -65,7 +68,8 @@ void ShowLogo(const uint8_t* xbmp, uint8_t w, uint8_t h) {
   screen.drawXBMP(2, 2, w, h, xbmp);
 }
 
-void BevelBox(uint8_t x, uint8_t y, uint8_t w, uint8_t h) {
+void BevelBox(uint8_t x, uint8_t y, uint8_t w, uint8_t h)
+{
   screen.drawBox((x + 1), y, (w - 2), h);
   screen.drawBox(x, (y + 1), w, (h - 2));
 }
@@ -166,7 +170,8 @@ void PositionSub(const char* str, TextPos pos)
 
 bool OnPopup() { return displayFlag; }
 
-void NavigateEntry(const Entry entries[]) {
+void NavigateEntry(const Entry entries[])
+{
   SmallFont();
   const uint8_t max_display = 5;
   const uint8_t v_pos = GetVerticalPos();
@@ -323,11 +328,11 @@ void DisplayTimer()
     const uint8_t mins = GetMinutes(), 
                   secs = GetSeconds();
     BoldFont();
-    // const int char_height = screen.getMaxCharHeight();
-    char timeArray[16]; // current string displaying time
-    if (mins > 0) { sprintf(timeArray, "%dm %02ds", mins, secs); }
-    else { sprintf(timeArray, "%ds", secs); }
-    TrackerText("time", timeArray);
+    char time_buffer[16]; // current string displaying time
+    const bool clock_format = (CurrentTimeFormat() == TimeFormat::CLOCK);
+    if (mins > 0) { sprintf(time_buffer, clock_format ? "%2d:%02d" : "%dm %02ds", mins, secs); }
+    else          { sprintf(time_buffer, clock_format ? "0:%02d" : "%ds", secs); }
+    TrackerText("time", time_buffer);
   }
 }
 
@@ -371,9 +376,9 @@ void DisplaySecretWord()
   const uint8_t char_height2 = screen.getMaxCharHeight(),
                 total_width = (char_width + char_width2),
                 center_X = MidPt(disp_width, total_width),
-                posY = (disp_height - 8);
-  SmallFont(); screen.drawStr(center_X, (posY - (char_height2 - (char_height2 / 4))), str);
-  BoldFont(); screen.drawStr((center_X + char_width), (posY - char_height2), sec->key);
+                pos_Y = (disp_height - 8);
+  SmallFont(); screen.drawStr(center_X, (pos_Y - (char_height2 - (char_height2 / 4))), str);
+  BoldFont(); screen.drawStr((center_X + char_width), (pos_Y - char_height2), sec->key);
 }
 
 void DisplayPopup()
@@ -410,12 +415,14 @@ void SetDisplayFlag(bool toggle)
 // |————————————————————————————————————————————| //
 // |————| SCREEN LOCKING |——————————————————————| //
 
+// Resets the lock time under a new (del) duration.
 void UpdateLockTime(int del) 
 {
   last_lock_ms = millis();
   last_delay = del;
 }
 
+// Displays the prompt to the LCD for (prompt_delay) seconds.
 void AuthorPrompt(int prompt_delay) 
 {
   if (!OnPopup()) { 
@@ -424,6 +431,7 @@ void AuthorPrompt(int prompt_delay)
   }
 }
 
+// Deactivates the buttons for (lock_delay) seconds.
 void SetLock(int lock_delay) 
 {
   if (!OnLocked()) {
@@ -432,9 +440,9 @@ void SetLock(int lock_delay)
   }
 }
 
+// Flag function ofr button-locking that runs until duration has reached.
 void OnLockWait() 
 {
-  // const uint16_t to_seconds = 1E3;
   const unsigned long ms = millis(), 
                       diff_ms = (ms - last_lock_ms);
   if (diff_ms > TO_SECONDS(last_delay)) {;
@@ -450,6 +458,7 @@ void OnLockWait()
 // |————————————————————————————————————————————| //
 // |————| CONVERSION FUNCTIONS |————————————————| //
 
+// Converts the Gamemode enum to a string.
 const char* ModeToString(Gamemode mode)
 {
   switch (mode) {
@@ -460,6 +469,7 @@ const char* ModeToString(Gamemode mode)
   }
 }
 
+// Converts the Difficulty enum to a string.
 const char* DiffToString(Difficulty diff)
 {
   switch (diff) {
@@ -480,6 +490,7 @@ const char* DiffToString(Difficulty diff)
 // |————————————————————————————————————————————| //
 // |————| PAGE FUNCTIONS |——————————————————————| //
 
+// Displays the program title page to the LCD.
 void LCD_Title()
 {
   const char* str = "PRESS [BLUE] TO PLAY.";
@@ -493,7 +504,7 @@ void LCD_Title()
   }
 }
 
-// Displays the 
+// Displays the menu selection to the LCD.
 void LCD_Menu()
 {
   ShowLogo(menu_logo, 36, 7);
@@ -524,7 +535,7 @@ void LCD_Gamemode()
   }
 }
 
-// displays the difficulty menu after LCD_Gamemode(). //
+// Displays the difficulty menu after LCD_Gamemode().
 void LCD_Difficulty()
 {
   const char* diff_list[] = {
@@ -546,7 +557,7 @@ void LCD_Difficulty()
   }
 }
 
-// displays the current game statistics to the LCD. //
+// Displays the current game statistics to the LCD.
 void LCD_Game()
 {
   NavigateCharacter();
@@ -572,7 +583,7 @@ void LCD_Game()
   }
 }
 
-// displays the guide navigation page to the LCD. //
+// Displays the guide navigation page to the LCD.
 void LCD_GuidePage()
 {
   const uint8_t num_pages = NUM_GUIDE_PAGES;
@@ -590,6 +601,7 @@ void LCD_GuidePage()
   }
 }
 
+// Displays the local statistics page to the LCD.
 void LCD_StatsPage()
 {
   ShowLogo(stats_logo, 41, 7);
@@ -637,13 +649,14 @@ void LCD_StatsPage()
     ShowNav(stat_nav,   2, 31);
     ShowNav(exit_nav, 103, 23);
     if (!in_history_page) { 
-      ShowNav(history_nav, 52, 38);
+      ShowNav(history_nav, 51, 38);
     } else {
-      ShowNav(local_nav, (52 - 6), 29);
+      ShowNav(local_nav, (51 - 5), 29);
     }
   }
 }
 
+// Displays the ranks navigation page to the LCD.
 void LCD_RanksPage()
 {
   ShowLogo(ranks_logo, 39, 7);
@@ -654,6 +667,7 @@ void LCD_RanksPage()
   }
 }
 
+// Displays the configuration page to the LCD.
 void LCD_ConfigPage()
 {
   ShowLogo(config_logo, 41, 9);
@@ -663,6 +677,7 @@ void LCD_ConfigPage()
   }
 }
 
+// Displays the game results page to the LCD.
 void LCD_Results()
 {
   void* sc = GetSecretWord();
@@ -673,9 +688,8 @@ void LCD_Results()
     MakeEntry("MODE"   , ModeToString(GetMode())),
     MakeEntry("DIFF"   , DiffToString(GetDiff())),
     MakeEntry("GUESSES", GetLocalGuesses()),
-    MakeEntry("TIME"   , (const char*)TimePocketString(
-      time_buffer, 
-      sizeof(time_buffer), 
+    MakeEntry("TIME"   , TimePocketString(
+      time_buffer, sizeof(time_buffer), 
       TimeConvertSeconds(AttainStopwatch()))),
     MakeEntry("WORD"   , sec->key),
     MakeEntry("WON?"   , CheckStatus(GameState::WON) ? "YES" : "NO"),
@@ -690,6 +704,7 @@ void LCD_Results()
   }
 }
 
+// Automatically updates the LCD ST7920.
 void Navigate_LCD()
 {
   if (OnPopup()) {

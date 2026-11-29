@@ -11,6 +11,7 @@ unsigned long time_on_stop = 0;
 int minutes = 0;                           // in-game timer minutes
 int seconds = 0;                           // in-game timer seconds
 TimeState time_state = TimeState::STOPPED; // status of timer
+TimeFormat timer_format = TimeFormat::LITERAL;
 // —————— global vars ————————————————————— //
 
 
@@ -27,6 +28,24 @@ bool TimePaused()  { return time_state == TimeState::PAUSED; }
 
 // |————| RETURN FUNCTIONS |————————————————————| //
 // |————————————————————————————————————————————| //
+
+
+
+// |————| TIME POCKET FUNCTIONS |————————————————| //
+// |—————————————————————————————————————————————| //
+
+void SetTimeFormat(TimeFormat tf)
+{
+  timer_format = tf;
+}
+
+TimeFormat CurrentTimeFormat()
+{
+  return timer_format;
+}
+
+// |————| TIME POCKET FUNCTIONS |————————————————| //
+// |—————————————————————————————————————————————| //
 
 
 
@@ -47,19 +66,17 @@ TimePocket TimeConvertSeconds(uint32_t secs = 0)
   return temp;
 }
 
-const char* TimePocketString(char* buffer, uint8_t b_size, TimePocket temp)
+const char* TimePocketString(
+  char* buffer, 
+  uint8_t b_size, 
+  TimePocket temp,
+  TimeFormat tf = CurrentTimeFormat())
 {
-  // ———————————————— literal format ———————————————— //
-  // if      (temp.days > 0) { snprintf(buffer, b_size, "%dd %dh %dm %ds", temp.days, temp.hrs , temp.mins, temp.secs); }
-  // else if (temp.hrs > 0)  { snprintf(buffer, b_size, "%dh %dm %ds"    , temp.hrs , temp.mins, temp.secs); }
-  // else if (temp.mins > 0) { snprintf(buffer, b_size, "%dm %ds"        , temp.mins, temp.secs); }
-  // else                    { snprintf(buffer, b_size, "%ds"            , temp.secs); }
-  
-  // ———————————————— clock format ———————————————— //
-  if      (temp.days > 0) { snprintf(buffer, b_size, "%d:%02d:%02d:%02d", temp.days, temp.hrs , temp.mins, temp.secs); }
-  else if (temp.hrs > 0)  { snprintf(buffer, b_size, "%d:%02d:%02d"     , temp.hrs , temp.mins, temp.secs); }
-  else if (temp.mins > 0) { snprintf(buffer, b_size, "%d:%02d"          , temp.mins, temp.secs); }
-  else                    { snprintf(buffer, b_size,  "0:%02d"          , temp.secs); }
+  const bool clock_format = (tf == TimeFormat::CLOCK);
+  if      (temp.days > 0) { snprintf(buffer, b_size, clock_format ? "%d:%02d:%02d:%02d" : "%dd %dh %dm %ds" , temp.days, temp.hrs , temp.mins, temp.secs); }
+  else if (temp.hrs > 0)  { snprintf(buffer, b_size, clock_format ? "%d:%02d:%02d"      : "%dh %dm %ds"     , temp.hrs , temp.mins, temp.secs); }
+  else if (temp.mins > 0) { snprintf(buffer, b_size, clock_format ? "%d:%02d"           : "%dm %ds"         , temp.mins, temp.secs); }
+  else                    { snprintf(buffer, b_size, clock_format ?  "0:%02d"           : "%ds"             , temp.secs); }
   return buffer;
 }
 

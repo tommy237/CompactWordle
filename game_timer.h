@@ -9,7 +9,8 @@
 
 
 // —————— enum flags —————————————————————— //
-enum class TimeState{ STOPPED, PAUSED, PLAYING, };
+enum class TimeState { STOPPED, PAUSED, PLAYING, };
+enum class TimeFormat { LITERAL, CLOCK };
 // —————— enum flags —————————————————————— //
 
 
@@ -29,7 +30,7 @@ struct TimePocket {
 #define TO_SECONDS(_x) static_cast<int>(_x) * 1E3
 #define SECS_TO_MINS 60
 #define SECS_TO_HRS  3600   // 60(secs) * 60(mins)
-#define SECS_TO_DAYS 86400 // 60(secs) * 60(mins) * 24(hrs)
+#define SECS_TO_DAYS 86400  // 60(secs) * 60(mins) * 24(hrs)
 // —————— macros —————————————————————————— {
 
 
@@ -47,8 +48,17 @@ int GetMinutes();
 void SetStopwatch();
 void StopTheWatch();
 uint32_t AttainStopwatch();
+
+void SetTimeFormat(TimeFormat tf);
+TimeFormat CurrentTimeFormat();
+
 TimePocket TimeConvertSeconds(uint32_t secs);
-const char* TimePocketString(char* buffer, uint8_t b_size, TimePocket temp);
+const char* TimePocketString(
+    char* buffer, 
+    uint8_t b_size, 
+    TimePocket temp, 
+    TimeFormat tf = CurrentTimeFormat()
+);
 
 // update functions
 void UpdateTime(bool countUp);
