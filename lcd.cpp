@@ -24,16 +24,19 @@ unsigned int last_delay = 0;
 
 void Animate_Intro() 
 {
-  const uint8_t duration = 5;
-  const uint8_t bitmap_height = 28;
+  const uint8_t duration = 5,
+                bitmap_height = 28,
+                max_i = 100;
   if (GetPageNum() == Page::TITLE) {
-    for (uint8_t i = 0; i < bitmap_height; i++) {
-      screen.drawXBMP(
-        15,
-        disp_height - (14 + bitmap_height),
-        98,
-        (i + 1),
-        title_img);
+    for (uint8_t i = 0; i < max_i; i++) {
+      const float alpha = (i / max_i);
+      const float t = 1 - sqrt(1 - alpha);
+      const uint8_t f_x = map(t * max_i, 0, max_i, 0, bitmap_height); 
+      const uint8_t pos_X = 15, img_width = 98,
+                    pos_Y = (disp_height - (14 + (bitmap_height * f_x))),
+                    img_height = (f_x + 1);
+      screen.drawXBMP(pos_X, pos_Y, img_width, img_height, title_img);
+      delay((duration / 2) * t);
     }
   }
 }
@@ -55,6 +58,7 @@ void SetColorMode(LCDColor pte) { screen.setDrawColor(static_cast<uint8_t>(pte))
 void ShowNav(const uint8_t* xbmp, uint8_t x, uint8_t w) { screen.drawXBMP(x, NAV_Y_POS_OFFSET, w, NAV_XBMP_HEIGHT, xbmp); }
 bool Flashing(double i) { return (millis() % (long)(i * 1E3)) < (i * 0.5E3); }
 void StraightLine(const uint8_t h, const uint8_t padding) { screen.drawLine(padding, h, (disp_width - (padding + 1)), h); }
+void Line(const uint8_t x1, const uint8_t y1, const uint8_t x2, const uint8_t y2) { screen.drawLine(x1, y1, x2, y2); }
 u8g2_uint_t MidPt(u8g2_uint_t pos1, u8g2_uint_t pos2) { return (pos1 - pos2) / 2; }
 
 void ShowLogo(const uint8_t* xbmp, uint8_t w, uint8_t h)
@@ -493,11 +497,12 @@ const char* DiffToString(Difficulty diff)
 // Displays the program title page to the LCD.
 void LCD_Title()
 {
-  const char* str = "PRESS [BLUE] TO PLAY.";
+  const char* str = "PRESS [BLUE] TO PLAY";
   screen.drawXBMP(15, 14, 98, 28, title_img);
   SmallFont();
   const uint8_t char_height = (screen.getMaxCharHeight()/2), 
                 char_width  = screen.getStrWidth(str);
+
   if (Flashing(1.2)) {
     screen.drawStr(MidPt(disp_width, char_width), 
       (disp_height - (char_height + 5)), str);
@@ -509,6 +514,7 @@ void LCD_Menu()
 {
   ShowLogo(menu_logo, 36, 7);
   NavigateSelect(LENG(MENU_BUTTONS), MENU_BUTTONS);
+
   if (Flashing(1.2)) { 
     ShowNav(ttl_nav,    2, 26);
     ShowNav(cnfrm_nav, 87, 39);
@@ -529,6 +535,7 @@ void LCD_Gamemode()
   StraightLine(4, 4);
   // PositionSub("1/2 - SELECT GAMEMODE", TextPos::TOP_LEFT);
   TopCenterText("[1/2] SELECT GAMEMODE");
+
   if (Flashing(1.2)) { 
     ShowNav(return_nav, 2, 35);
     ShowNav(cnfrm_nav, 87, 39);
@@ -551,6 +558,7 @@ void LCD_Difficulty()
   StraightLine(4, 4);
   // PositionSub("2/2 - SELECT DIFFICULTY", TextPos::TOP_LEFT);
   TopCenterText("[2/2] SELECT DIFFICULTY");
+
   if (Flashing(1.2)) {
     ShowNav(return_nav, 2, 35);
     ShowNav(cnfrm_nav, 87, 39);
@@ -595,6 +603,7 @@ void LCD_GuidePage()
     (GetHorizontalPos() + 1), 
     num_pages);
   PositionSub(footer, TextPos::TOP_RIGHT);
+
   if (Flashing(1.2)) { 
     ShowNav(seek_nav,   2, 33);
     ShowNav(exit_nav, 103, 23);
@@ -606,17 +615,51 @@ void LCD_StatsPage()
 {
   ShowLogo(stats_logo, 41, 7);
   const uint32_t total_rounds = GetTotalRounds();
-  const bool in_history_page = (GetHorizontalPos() > 0);
+  const bool in_history_page = (GetHorizontalPos() > 0),
+             has_rounds = (total_rounds > 0);
   PositionSub(in_history_page ? "HISTORY" : "LOCAL", TextPos::TOP_RIGHT);
   if (in_history_page) {
-    if (total_rounds > 0) {
-      
+    if (has_rounds) {
+      const uint8_t v_pos = GetVerticalPos();
+      const uint8_t max_to_display = 5,
+                    height_spacing = 1;
+      const bool outside_bounds = (v_pos >= max_to_display);
+      const uint8_t recs_min = (outside_bounds ? (v_pos - (max_to_display - 1)) : 0),
+                    recs_max = (outside_bounds ? (v_pos + 1)                    : max_to_display);
+      const uint8_t left_side_padding = 2,
+                    left_side = (disp_width / 6);
+      screen.setFont(u8g2_font_tiny5duo_te);
+      const uint8_t char_height = ((screen.getMaxCharHeight() - 3) / 2),
+                    vert_spacing = ((char_height + 1) + height_spacing),
+                    total_height = (max_to_display * vert_spacing),
+                    center_Y = MidPt(disp_height, total_height) + 1;
+      uint8_t cur_Y = center_Y;
+      for (uint8_t i = recs_min; i < recs_max; i++) {
+        if (i >= total_rounds) break;
+        const int8_t diff = (i - v_pos);
+        const bool match = (diff == 0);
+        char val_str[3];
+        snprintf(val_str, sizeof(val_str), "%d", (i + 1));
+        const uint8_t str_width = screen.getStrWidth(val_str);
+        const uint8_t pos_X1 = (left_side_padding);
+        const uint8_t pos_X2 = (MidPt(left_side, str_width));
+        if (match) {
+          const uint8_t pos_X3 = (left_side_padding + left_side);
+          BevelBox(pos_X1, cur_Y, left_side - 2, (char_height + 1));
+          Line(pos_X3, cur_Y, pos_X3, cur_Y + char_height);
+          SetColorMode(LCDColor::BLACK);
+        }  
+        screen.drawStr(pos_X2, cur_Y, val_str);
+        cur_Y += vert_spacing;
+        SetColorMode(LCDColor::WHITE);
+      }
+      SmallFont();
     } else {
-      const char* txt = "NO RECORDS YET";
-      const uint8_t str_width = screen.getStrWidth(txt);
+      const char* error_txt = "NO RECORDS YET";
+      const uint8_t str_width = screen.getStrWidth(error_txt);
       screen.drawFrame((MidPt(disp_width, str_width) - 2), 
         MidPt(disp_height, 5), (str_width + 4), 9);
-      CenterText(0, 0, txt);
+      CenterText(0, 0, error_txt);
     }
   }
   
@@ -635,7 +678,7 @@ void LCD_StatsPage()
       MakeEntry("WINS"   , total_won),
       MakeEntry("LOSSES" , total_lost),
       MakeEntry("ENDLESS", total_endless),
-      MakeEntry("RATIO"  , dtostrf((total_lost <= 0) 
+      MakeEntry("RATIO"  , dtostrf((total_lost <= 0) // this is excluding endless rounds for obvious reasons.
                                 ? total_won 
                                 : (total_won / total_lost), 0, float_padding, ratio_buffer)),
       MakeEntry("GUESSES", total_guesses),
@@ -646,8 +689,10 @@ void LCD_StatsPage()
   }
 
   if (Flashing(1.2)) { 
-    ShowNav(stat_nav,   2, 31);
     ShowNav(exit_nav, 103, 23);
+    if (!in_history_page || (in_history_page && has_rounds)) {
+      ShowNav(stat_nav,   2, 31);
+    }
     if (!in_history_page) { 
       ShowNav(history_nav, 51, 38);
     } else {
@@ -660,6 +705,7 @@ void LCD_StatsPage()
 void LCD_RanksPage()
 {
   ShowLogo(ranks_logo, 39, 7);
+
   if (Flashing(1.2)) {
     ShowNav(list_nav,   2, 29);
     ShowNav(stat_nav,  41, 31);
@@ -671,6 +717,7 @@ void LCD_RanksPage()
 void LCD_ConfigPage()
 {
   ShowLogo(config_logo, 41, 9);
+
   if (Flashing(1.2)) { 
     ShowNav(seek_nav,   2, 33);
     ShowNav(exit_nav, 103, 23);
@@ -698,6 +745,7 @@ void LCD_Results()
   StraightLine(2, 2);
   StraightLine(4, 4);
   PositionSub("RESULTS", TextPos::TOP_LEFT);
+
   if (Flashing(1.2)) { 
     ShowNav(stat_nav,   2, 31);
     ShowNav(exit_nav, 103, 23);

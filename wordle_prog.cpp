@@ -472,7 +472,6 @@ void update_Guide()
 
 void goto_StatsPage() { ToPage(Page::STATS); }
 
-uint8_t last_record = 0;
 void update_Stats()
 {
   const uint32_t amnt_rounds = GetTotalRounds();
@@ -491,10 +490,9 @@ void update_Stats()
     } break;
     case 1 : {
       if (has_rounds) {
-        // const uint8_t max_records     = GetMaxLocalRecords(),
-        //               current_records = constrain(amnt_rounds, 0, max_records - 1);
-        // Scrolling(&letter_pos, current_records, -UpDwn());
-        // last_record = GetVerticalPos();
+        const uint8_t max_records     = GetMaxLocalRecords(),
+                      current_records = constrain(amnt_rounds, 0, max_records - 1);
+        Scrolling(&letter_pos, current_records, -UpDwn());
       }
     } break;
     case 2 : {
